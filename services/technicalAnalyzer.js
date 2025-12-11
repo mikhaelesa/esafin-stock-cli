@@ -218,17 +218,10 @@ export function calculatePivotPoints(latestHistoricalData) {
   }
 
   const { high, low, close } = latestHistoricalData;
-
-  // 1. Hitung Pivot Point (PP)
   const pp = (high + low + close) / 3;
-
-  // 2. Hitung Resistance 1 (R1)
   const r1 = 2 * pp - low;
-
-  // 3. Hitung Support 1 (S1)
   const s1 = 2 * pp - high;
 
-  // Hasil dibulatkan ke angka bulat terdekat untuk harga saham IDX
   return {
     PP: Math.round(pp),
     R1: Math.round(r1),

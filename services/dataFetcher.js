@@ -1,8 +1,5 @@
-// services/dataFetcher.js (Disesuaikan dan Ditambahkan)
-
 import { IDX_TICKER_SUFFIX, yf } from "../config/index.js";
 
-// FUNGSI 1: getHistoricalData (tetap)
 export async function getHistoricalData(ticker, start, end, interval) {
   const tickerWithSuffix = `${ticker.toUpperCase()}${IDX_TICKER_SUFFIX}`;
 
@@ -47,7 +44,6 @@ export async function getHistoricalData(ticker, start, end, interval) {
   }
 }
 
-// FUNGSI 2: getQuoteSummary (tetap)
 export async function getQuoteSummary(ticker) {
   const tickerWithSuffix = `${ticker.toUpperCase()}${IDX_TICKER_SUFFIX}`;
 
@@ -73,7 +69,6 @@ export async function getQuoteSummary(ticker) {
   }
 }
 
-// FUNGSI 3 BARU: getFundamentalsTimeSeries
 /**
  * Mengambil data laporan keuangan dari yahoo-finance2.fundamentalsTimeSeries().
  * @param {string} ticker - Simbol saham (e.g., 'BBCA').
@@ -91,7 +86,7 @@ export async function getFundamentalsTimeSeries(
 
   const params = {
     period1: start,
-    module: "all", // Mengambil semua data laporan yang tersedia
+    module: "all",
     type: type,
   };
   if (end) {

@@ -1,16 +1,13 @@
 #!/usr/bin/env node
-// index.js
 
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-// ASUMSI: Import dataFetcher dan config dari file lokal Anda
+import { DEFAULT_START_DATE } from "./config/index.js";
 import {
   getFundamentalsTimeSeries,
   getHistoricalData,
   getQuoteSummary,
 } from "./services/dataFetcher.js";
-// Import calculatePivotPoints yang baru
-import { DEFAULT_START_DATE } from "./config/index.js";
 import {
   calculateATR,
   calculateMACD,
@@ -19,8 +16,6 @@ import {
   calculateSMA,
   calculateVolumeSMA,
 } from "./services/technicalAnalyzer.js";
-
-// --- HELPER FUNCTIONS ---
 
 const formatValue = (value, isCurrency = false) => {
   if (value === undefined || value === null) return "N/A";
@@ -32,11 +27,9 @@ const formatValue = (value, isCurrency = false) => {
 
   if (typeof numValue === "number") {
     if (isCurrency) {
-      // Pembulatan dan pemformatan mata uang (untuk StopLoss/TakeProfit/Pivot)
       return Math.round(numValue).toLocaleString("id-ID");
     }
 
-    // Pemformatan angka besar (untuk Market Cap)
     if (Math.abs(numValue) >= 1e12) return (numValue / 1e12).toFixed(2) + "T";
     if (Math.abs(numValue) >= 1e9) return (numValue / 1e9).toFixed(2) + "B";
     if (Math.abs(numValue) >= 1e6) return (numValue / 1e6).toFixed(2) + "M";
@@ -110,13 +103,7 @@ const displayFundamentalReport = (data, reportType) => {
       );
     }
   });
-
-  console.log(
-    `\nPERINGATAN: Data Fundamental IDX yang bersumber dari Yahoo Finance kemungkinan besar dalam satuan ${MONETARY_UNIT}.`
-  );
 };
-
-// --- LOGIKA GENERATE SIGNAL MULTIFAKTORIAL (UPDATED: Tambah pivotPoints) ---
 
 const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
   if (!dataWithIndicators || dataWithIndicators.length < 1) {
@@ -135,9 +122,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
   let reasons = [];
   let weight = 0;
 
-  // --- 1. Sinyal Teknikal Dasar (Weight: +/- 1 per indikator) ---
-
-  // SMA-20
   if (latest.SMA_20 !== null) {
     if (latest.close > latest.SMA_20) {
       signals.push("BUY");
@@ -150,7 +134,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // RSI-14
   if (latest.RSI !== null) {
     if (latest.RSI < 30) {
       signals.push("STRONG BUY");
@@ -163,7 +146,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // MACD Crossover
   if (latest.MACD !== null && secondLatest?.MACD !== null) {
     const macdLine = latest.MACD;
     const signalLine = latest.SignalLine;
@@ -181,9 +163,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // --- 2. Konfirmasi Multifaktorial (Weight: +/- 0.5 per faktor) ---
-
-  // a. Konfirmasi Tren Jangka Panjang (SMA-LongTerm: 200/100)
   if (latest.SMA_LongTerm !== null) {
     if (latest.close > latest.SMA_LongTerm) {
       reasons.push(`[KONFIRMASI TREND]: Harga di atas MA Jangka Panjang.`);
@@ -194,7 +173,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // b. Konfirmasi Volume (Volume > VMA-20 DUKUNGAN Trend)
   if (
     latest.VMA_20 !== null &&
     latest.volume !== null &&
@@ -218,7 +196,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // c. Fundamental (P/E Ratio Sederhana)
   const peRatio = quoteSummary?.trailingPE;
   if (peRatio && peRatio > 0) {
     if (peRatio < 20) {
@@ -234,7 +211,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // --- 3. Manajemen Risiko (ATR) ---
   let riskMetrics = null;
   if (latest.ATR !== null) {
     const atr = latest.ATR;
@@ -249,7 +225,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
       RiskRewardRatio: "1:2 (SL 2x ATR, TP 4x ATR)",
     };
 
-    // Filter Volatilitas
     const volatilityThreshold = latest.close * 0.05;
     if (atr > volatilityThreshold) {
       reasons.push(`[RISIKO]: Volatilitas (ATR) tinggi. Hati-hati.`);
@@ -257,7 +232,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
     }
   }
 
-  // --- Penentuan Sinyal Keseluruhan ---
   let overallSignal = "HOLD";
 
   if (weight > 1.5) {
@@ -272,7 +246,6 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
 
   signals = [...new Set(signals)];
 
-  // Mengembalikan data pivotPoints yang diterima
   return {
     overall: overallSignal,
     reasons,
@@ -283,13 +256,10 @@ const generateSignal = (dataWithIndicators, quoteSummary, pivotPoints) => {
   };
 };
 
-// --- YARGS COMMAND HANDLER ---
-
 yargs(hideBin(process.argv))
   .scriptName("esafin")
   .usage("$0 <cmd> [args]")
 
-  // ... (COMMAND FETCH, SNAPSHOT, FUNDAMENTAL, ANALYZE tetap sama) ...
   .command(
     "fetch <ticker>",
     "Mengambil data harga historis saham.",
@@ -579,7 +549,6 @@ yargs(hideBin(process.argv))
     }
   )
 
-  // --- COMMAND SIGNAL ---
   .command(
     "signal <ticker>",
     "Menghasilkan sinyal trading dengan Konfirmasi Multifaktorial, Risiko, dan Level Kunci.",
@@ -605,7 +574,6 @@ yargs(hideBin(process.argv))
         const ma200Window = 200;
         const minMacdLength = 34;
 
-        // 1. Tentukan Tanggal Mulai Dinamis
         let daysNeeded =
           interval === "1d"
             ? ma200Window + 5
@@ -621,7 +589,6 @@ yargs(hideBin(process.argv))
           `Mengambil data mulai ${startDate} (${daysNeeded} hari kalender)...`
         );
 
-        // 2. Ambil Data Historis
         const rawData = await getHistoricalData(
           ticker,
           startDate,
@@ -641,18 +608,14 @@ yargs(hideBin(process.argv))
         const canCalculateSMA100 = actualDataLength >= ma100Window;
         const canCalculateVMA20 = actualDataLength >= vmaWindow;
 
-        // 3. Ambil Data Snapshot
         const quoteSummary = await getQuoteSummary(ticker);
 
-        // 4. Hitung semua Indikator
         let dataWithIndicators = rawData;
 
-        // Hitung SMA-20 (Wajib)
         dataWithIndicators = calculateSMA(dataWithIndicators, maWindow).map(
           (item) => ({ ...item, SMA_20: item.SMA })
         );
 
-        // Logika FALLBACK TREN JANGKA PANJANG (SMA-200 -> SMA-100)
         let longTermMA = null;
         if (canCalculateSMA200) {
           console.log(
@@ -671,13 +634,11 @@ yargs(hideBin(process.argv))
           longTermMA = rawData.map((item) => ({ ...item, SMA: null }));
         }
 
-        // Gabungkan hasil longTermMA
         dataWithIndicators = dataWithIndicators.map((item, index) => ({
           ...item,
           SMA_LongTerm: longTermMA[index].SMA,
         }));
 
-        // Hitung VMA-20
         if (canCalculateVMA20) {
           const vmaData = calculateVolumeSMA(dataWithIndicators, vmaWindow);
           dataWithIndicators = dataWithIndicators.map((item, index) => ({
@@ -694,25 +655,20 @@ yargs(hideBin(process.argv))
           }));
         }
 
-        // Hitung Indikator Lain
         dataWithIndicators = calculateRSI(dataWithIndicators, rsiWindow);
         dataWithIndicators = calculateMACD(dataWithIndicators);
         dataWithIndicators = calculateATR(dataWithIndicators, atrWindow);
 
-        // Ambil data terbaru setelah semua perhitungan
         const latestData = dataWithIndicators[dataWithIndicators.length - 1];
 
-        // Hitung Titik Pivot (Support & Resistance)
         const pivotPoints = calculatePivotPoints(latestData);
 
-        // 5. Hasilkan Sinyal
         const result = generateSignal(
           dataWithIndicators,
           quoteSummary,
           pivotPoints
         );
 
-        // 6. Tampilkan Hasil
         const closeDate = latestData.date.toISOString().split("T")[0];
         const formattedClosePrice = formatValue(latestData.close, true);
 
@@ -755,7 +711,6 @@ yargs(hideBin(process.argv))
           ]);
         }
 
-        // Tampilkan Pivot Points yang baru
         if (result.pivotPoints && result.pivotPoints.PP !== null) {
           console.log("\n### 🔑 Level Harga Kunci (Pivot Points Klasik)");
           console.table([

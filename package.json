@@ -2,11 +2,17 @@
   "name": "esafin",
   "version": "1.0.0",
   "main": "index.js",
-  "type": "module",
   "bin": {
     "esafin": "./index.js"
   },
-  "author": "",
+  "author": {
+    "name": "Mikhael Esa",
+    "email": "mikhaelesaa@gmail.com",
+    "url": "https://linkedin.com/in/mikhael-esa"
+  },
+  "scripts": {
+    "build": "bun build ./index.js --compile --outfile ./bin/esafin"
+  },
   "license": "ISC",
   "packageManager": "pnpm@10.13.1",
   "dependencies": {
